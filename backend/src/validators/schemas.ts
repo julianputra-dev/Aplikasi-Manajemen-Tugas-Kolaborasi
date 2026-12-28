@@ -21,6 +21,15 @@ const dueDateSchema = z
   });
 
 /**
+ * Skema validasi parameter rute `:id` agar ID non-UUID langsung mengembalikan 400 Bad Request.
+ */
+export const idParamSchema = z.object({
+  id: z
+    .string({ required_error: 'Parameter ID wajib diisi' })
+    .uuid('Format ID tidak valid (harus berupa UUID)'),
+});
+
+/**
  * Skema validasi pendaftaran akun baru (POST /api/auth/register).
  */
 export const registerSchema = z.object({
