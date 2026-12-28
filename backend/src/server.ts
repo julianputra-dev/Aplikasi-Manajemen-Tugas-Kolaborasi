@@ -3,6 +3,7 @@ import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import routes from './routes';
 import { errorMiddleware } from './middlewares/error.middleware';
 import { AppError } from './utils/appError';
 
@@ -34,6 +35,9 @@ app.get('/api/health', (_req: Request, res: Response) => {
     message: 'Server berjalan normal',
   });
 });
+
+// Daftarkan seluruh rute API utama di bawah prefix /api
+app.use('/api', routes);
 
 // Penanganan rute yang tidak terdaftar (404 Not Found)
 app.use((_req: Request, _res: Response, next: NextFunction) => {
