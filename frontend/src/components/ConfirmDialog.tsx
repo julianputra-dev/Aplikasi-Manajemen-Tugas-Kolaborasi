@@ -25,21 +25,21 @@ export const ConfirmDialog = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 backdrop-blur-[1px] p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-950/50 backdrop-blur-[1px] p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6">
+      <div className="w-full max-w-md bg-white rounded-xl shadow-lg border border-zinc-200 p-6">
         <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div className="space-y-1.5">
-            <h3 id="confirm-dialog-title" className="text-base font-semibold text-slate-900">
+            <h3 id="confirm-dialog-title" className="text-base font-semibold text-zinc-900">
               {title}
             </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">{description}</p>
+            <p className="text-sm text-zinc-600 leading-relaxed">{description}</p>
           </div>
         </div>
 
@@ -48,7 +48,7 @@ export const ConfirmDialog = ({
             type="button"
             disabled={isLoading}
             onClick={onCancel}
-            className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-60 transition"
+            className="h-9 px-4 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 hover:border-zinc-300 disabled:opacity-60 transition-colors"
           >
             {cancelLabel}
           </button>
@@ -56,7 +56,7 @@ export const ConfirmDialog = ({
             type="button"
             disabled={isLoading}
             onClick={onConfirm}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700 disabled:opacity-60 transition"
+            className="h-9 px-4 inline-flex items-center gap-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60 transition-colors"
           >
             {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
             {confirmLabel}

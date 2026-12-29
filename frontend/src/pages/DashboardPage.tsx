@@ -27,8 +27,10 @@ import { TaskFormModal } from '../components/TaskFormModal';
 import { useDebounce } from '../hooks/useDebounce';
 import type {
   CreateTaskPayload,
+  SortOrder,
   Task,
   TaskQueryParams,
+  TaskSortBy,
   TaskStatus,
   UpdateTaskPayload,
 } from '../types';
@@ -45,27 +47,27 @@ const INITIAL_FILTERS: TaskFilterState = {
 const PAGE_LIMIT = 9;
 
 /**
- * Komponen skeleton loading yang ditampilkan selama daftar tugas sedang dimuat dari server.
+ * Komponen skeleton loading netral selama daftar tugas sedang dimuat dari server.
  */
 const TaskSkeletonGrid = () => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
     {Array.from({ length: 6 }).map((_, idx) => (
       <div
         key={idx}
-        className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 animate-pulse"
+        className="bg-white rounded-xl border border-zinc-200 p-5 space-y-4 animate-pulse"
       >
-        <div className="flex gap-2">
-          <div className="h-5 w-24 bg-slate-200 rounded-full" />
-          <div className="h-5 w-20 bg-slate-200 rounded-full" />
-        </div>
         <div className="space-y-2">
-          <div className="h-5 w-3/4 bg-slate-200 rounded" />
-          <div className="h-4 w-full bg-slate-100 rounded" />
-          <div className="h-4 w-2/3 bg-slate-100 rounded" />
+          <div className="h-5 w-3/4 bg-zinc-200 rounded" />
+          <div className="h-4 w-full bg-zinc-100 rounded" />
+          <div className="h-4 w-2/3 bg-zinc-100 rounded" />
         </div>
-        <div className="pt-3 border-t border-slate-100 flex justify-between items-center">
-          <div className="h-7 w-28 bg-slate-200 rounded-lg" />
-          <div className="h-7 w-20 bg-slate-100 rounded-lg" />
+        <div className="flex gap-2">
+          <div className="h-5 w-16 bg-zinc-100 rounded-md" />
+          <div className="h-5 w-20 bg-zinc-100 rounded-md" />
+        </div>
+        <div className="pt-3.5 border-t border-zinc-100 flex justify-between items-center">
+          <div className="h-8 w-32 bg-zinc-100 rounded-lg" />
+          <div className="h-8 w-20 bg-zinc-100 rounded-lg" />
         </div>
       </div>
     ))}
@@ -184,6 +186,10 @@ export const DashboardPage = () => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
+  const handleSortChange = (sortBy: TaskSortBy, sortOrder: SortOrder) => {
+    setFilters((prev) => ({ ...prev, sortBy, sortOrder }));
+  };
+
   const handleResetFilters = () => {
     setFilters(INITIAL_FILTERS);
     setPage(1);
@@ -235,15 +241,17 @@ export const DashboardPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-zinc-50 flex flex-col">
       <Navbar onOpenCategories={() => setIsCategoryModalOpen(true)} />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Header Dashboard & Tombol Tambah Tugas */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">Daftar Tugas Saya</h2>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">
+              Daftar Tugas Saya
+            </h2>
+            <p className="text-sm text-zinc-500 mt-0.5">
               Total {meta.totalItems} tugas
               {isFetchingTasks && !isLoadingTasks ? ' • Memperbarui data...' : ''}
             </p>
@@ -252,18 +260,19 @@ export const DashboardPage = () => {
           <button
             type="button"
             onClick={handleOpenCreateTask}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition"
+            className="h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 text-sm font-medium text-white hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Tambah Tugas</span>
           </button>
         </div>
 
-        {/* Filter, Search Debounced, & Sorting */}
+        {/* Filter, Search Debounced, & Dropdown Pengurutan Eksplisit */}
         <TaskFilterBar
           filters={filters}
           categories={categories}
           onFilterChange={handleFilterChange}
+          onSortChange={handleSortChange}
           onReset={handleResetFilters}
           hasActiveFilters={hasActiveFilters}
         />
@@ -272,58 +281,58 @@ export const DashboardPage = () => {
         {isLoadingTasks ? (
           <TaskSkeletonGrid />
         ) : isTasksError ? (
-          <div className="bg-white rounded-2xl border border-red-200 p-8 text-center space-y-3">
-            <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 mx-auto flex items-center justify-center">
-              <AlertCircle className="w-6 h-6" />
+          <div className="bg-white rounded-xl border border-zinc-200 p-8 text-center space-y-3">
+            <div className="w-11 h-11 rounded-lg bg-red-50 border border-red-200 text-red-600 mx-auto flex items-center justify-center">
+              <AlertCircle className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-semibold text-slate-900">Gagal Memuat Daftar Tugas</h3>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
+            <h3 className="text-base font-semibold text-zinc-900">Gagal Memuat Daftar Tugas</h3>
+            <p className="text-sm text-zinc-600 max-w-md mx-auto leading-relaxed">
               Terjadi kendala saat mengambil data dari server. Pastikan server backend aktif lalu
               coba muat ulang.
             </p>
             <button
               type="button"
               onClick={() => void refetchTasks()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition"
+              className="h-9 px-4 inline-flex items-center gap-2 text-sm font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800 transition-colors"
             >
               Coba Lagi
             </button>
           </div>
         ) : tasks.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
+          <div className="bg-white rounded-xl border border-dashed border-zinc-300 p-10 text-center space-y-3">
             {hasActiveFilters ? (
               <>
-                <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-500 mx-auto flex items-center justify-center">
-                  <SearchX className="w-6 h-6" />
+                <div className="w-11 h-11 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-600 mx-auto flex items-center justify-center">
+                  <SearchX className="w-5 h-5" />
                 </div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="text-base font-semibold text-zinc-900">
                   Tidak Ada Tugas yang Cocok
                 </h3>
-                <p className="text-sm text-slate-500 max-w-md mx-auto">
+                <p className="text-sm text-zinc-600 max-w-md mx-auto leading-relaxed">
                   Tidak ditemukan tugas yang sesuai dengan kata kunci atau filter yang Anda pilih.
                 </p>
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition"
+                  className="h-9 px-4 inline-flex items-center gap-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors"
                 >
                   Reset Filter
                 </button>
               </>
             ) : (
               <>
-                <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 mx-auto flex items-center justify-center">
-                  <ClipboardList className="w-6 h-6" />
+                <div className="w-11 h-11 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 mx-auto flex items-center justify-center">
+                  <ClipboardList className="w-5 h-5" />
                 </div>
-                <h3 className="text-base font-semibold text-slate-900">Belum Ada Tugas</h3>
-                <p className="text-sm text-slate-500 max-w-md mx-auto">
+                <h3 className="text-base font-semibold text-zinc-900">Belum Ada Tugas</h3>
+                <p className="text-sm text-zinc-600 max-w-md mx-auto leading-relaxed">
                   Mulai tambahkan tugas pertama Anda untuk melacak progres dan riwayat aktivitas
                   secara otomatis.
                 </p>
                 <button
                   type="button"
                   onClick={handleOpenCreateTask}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition"
+                  className="h-10 px-4 inline-flex items-center gap-2 text-sm font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800 transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   Buat Tugas Pertama
@@ -333,7 +342,7 @@ export const DashboardPage = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {tasks.map((task) => (
                 <TaskCard
                   key={task.id}
@@ -349,10 +358,10 @@ export const DashboardPage = () => {
 
             {/* Kontrol Server-Side Pagination */}
             {meta.totalPages > 1 && (
-              <div className="bg-white rounded-xl border border-slate-200 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <p className="text-sm text-slate-600">
-                  Halaman <span className="font-semibold text-slate-900">{meta.page}</span> dari{' '}
-                  <span className="font-semibold text-slate-900">{meta.totalPages}</span> (
+              <div className="bg-white rounded-xl border border-zinc-200 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p className="text-sm text-zinc-600">
+                  Halaman <span className="font-semibold text-zinc-900">{meta.page}</span> dari{' '}
+                  <span className="font-semibold text-zinc-900">{meta.totalPages}</span> (
                   {meta.totalItems} total tugas)
                 </p>
 
@@ -361,7 +370,7 @@ export const DashboardPage = () => {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                    className="h-9 inline-flex items-center gap-1 px-3 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 hover:border-zinc-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     Sebelumnya
@@ -370,7 +379,7 @@ export const DashboardPage = () => {
                     type="button"
                     disabled={page >= meta.totalPages}
                     onClick={() => setPage((prev) => Math.min(meta.totalPages, prev + 1))}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                    className="h-9 inline-flex items-center gap-1 px-3 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 hover:border-zinc-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Berikutnya
                     <ChevronRight className="w-4 h-4" />

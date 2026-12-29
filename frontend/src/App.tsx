@@ -21,8 +21,8 @@ const queryClient = new QueryClient({
  * Layar pemuatan singkat saat aplikasi mengecek status sesi aktif ke /api/auth/me.
  */
 const FullPageLoader = () => (
-  <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-600 gap-3">
-    <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+  <div className="min-h-screen flex flex-col items-center justify-center bg-zinc-50 text-zinc-600 gap-3">
+    <Loader2 className="w-7 h-7 animate-spin text-zinc-900" />
     <p className="text-sm font-medium">Memeriksa sesi login...</p>
   </div>
 );

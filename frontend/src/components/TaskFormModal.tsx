@@ -131,40 +131,40 @@ export const TaskFormModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-[1px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="task-form-modal-title"
     >
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <h2 id="task-form-modal-title" className="text-lg font-semibold text-slate-900">
+      <div className="w-full max-w-lg bg-white rounded-xl shadow-lg border border-zinc-200 overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200">
+          <h2 id="task-form-modal-title" className="text-base font-semibold text-zinc-900">
             {isEditing ? 'Edit Tugas' : 'Tambah Tugas Baru'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4" noValidate>
           {/* Judul */}
           <div>
-            <label htmlFor="task-title" className="block text-sm font-medium text-slate-700 mb-1">
-              Judul Tugas <span className="text-rose-500">*</span>
+            <label htmlFor="task-title" className="block text-sm font-medium text-zinc-900 mb-1.5">
+              Judul Tugas <span className="text-red-600">*</span>
             </label>
             <input
               id="task-title"
               type="text"
               placeholder="Contoh: Menyelesaikan laporan proyek mingguan"
               {...register('title')}
-              className={`w-full px-3.5 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 ${
+              className={`w-full h-10 px-3.5 text-sm rounded-lg border bg-white text-zinc-900 placeholder:text-zinc-500 transition-colors focus:outline-none focus:ring-2 ${
                 errors.title
                   ? 'border-red-400 focus:ring-red-200'
-                  : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                  : 'border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900/10'
               }`}
             />
             {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
@@ -174,7 +174,7 @@ export const TaskFormModal = ({
           <div>
             <label
               htmlFor="task-description"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-sm font-medium text-zinc-900 mb-1.5"
             >
               Deskripsi (Opsional)
             </label>
@@ -183,10 +183,10 @@ export const TaskFormModal = ({
               rows={3}
               placeholder="Tuliskan detail atau catatan penting mengenai tugas ini..."
               {...register('description')}
-              className={`w-full px-3.5 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 ${
+              className={`w-full px-3.5 py-2.5 text-sm rounded-lg border bg-white text-zinc-900 placeholder:text-zinc-500 transition-colors focus:outline-none focus:ring-2 ${
                 errors.description
                   ? 'border-red-400 focus:ring-red-200'
-                  : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                  : 'border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900/10'
               }`}
             />
             {errors.description && (
@@ -199,14 +199,14 @@ export const TaskFormModal = ({
             <div>
               <label
                 htmlFor="task-status"
-                className="block text-sm font-medium text-slate-700 mb-1"
+                className="block text-sm font-medium text-zinc-900 mb-1.5"
               >
                 Status
               </label>
               <select
                 id="task-status"
                 {...register('status')}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="w-full h-10 px-3 text-sm rounded-lg border border-zinc-300 bg-white text-zinc-900 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               >
                 <option value="TODO">Belum Dikerjakan</option>
                 <option value="IN_PROGRESS">Sedang Dikerjakan</option>
@@ -220,14 +220,14 @@ export const TaskFormModal = ({
             <div>
               <label
                 htmlFor="task-priority"
-                className="block text-sm font-medium text-slate-700 mb-1"
+                className="block text-sm font-medium text-zinc-900 mb-1.5"
               >
                 Prioritas
               </label>
               <select
                 id="task-priority"
                 {...register('priority')}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="w-full h-10 px-3 text-sm rounded-lg border border-zinc-300 bg-white text-zinc-900 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               >
                 <option value="LOW">Rendah</option>
                 <option value="MEDIUM">Sedang</option>
@@ -244,7 +244,7 @@ export const TaskFormModal = ({
             <div>
               <label
                 htmlFor="task-due-date"
-                className="block text-sm font-medium text-slate-700 mb-1"
+                className="block text-sm font-medium text-zinc-900 mb-1.5"
               >
                 Tenggat Waktu (Opsional)
               </label>
@@ -252,7 +252,7 @@ export const TaskFormModal = ({
                 id="task-due-date"
                 type="date"
                 {...register('dueDate')}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="w-full h-10 px-3 text-sm rounded-lg border border-zinc-300 bg-white text-zinc-900 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               />
               {errors.dueDate && (
                 <p className="mt-1 text-xs text-red-600">{errors.dueDate.message}</p>
@@ -262,14 +262,14 @@ export const TaskFormModal = ({
             <div>
               <label
                 htmlFor="task-category"
-                className="block text-sm font-medium text-slate-700 mb-1"
+                className="block text-sm font-medium text-zinc-900 mb-1.5"
               >
                 Kategori (Opsional)
               </label>
               <select
                 id="task-category"
                 {...register('categoryId')}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="w-full h-10 px-3 text-sm rounded-lg border border-zinc-300 bg-white text-zinc-900 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               >
                 <option value="">Tanpa Kategori</option>
                 {categories.map((cat) => (
@@ -285,19 +285,19 @@ export const TaskFormModal = ({
           </div>
 
           {/* Tombol Aksi */}
-          <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-zinc-100">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition"
+              className="h-9 px-4 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 hover:border-zinc-300 transition-colors"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-60 transition"
+              className="h-9 px-4 inline-flex items-center gap-2 text-sm font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800 disabled:opacity-60 transition-colors"
             >
               {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {isEditing ? 'Simpan Perubahan' : 'Buat Tugas'}
