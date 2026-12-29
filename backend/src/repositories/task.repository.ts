@@ -162,7 +162,7 @@ export const createTaskWithLog = async (
     });
 
     return createdTask;
-  });
+  }, { maxWait: 10000, timeout: 15000 });
 };
 
 /**
@@ -199,7 +199,7 @@ export const updateTaskWithLog = async (
     }
 
     return updatedTask;
-  });
+  }, { maxWait: 10000, timeout: 15000 });
 };
 
 /**

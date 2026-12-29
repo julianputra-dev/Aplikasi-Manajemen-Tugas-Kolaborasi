@@ -3,11 +3,13 @@ import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerDocument } from './config/swagger';
 import routes from './routes';
 import { errorMiddleware } from './middlewares/error.middleware';
 import { AppError } from './utils/appError';
 
-const app = express();
+export const app = express();
 
 // Konfigurasi environment dasar
 const PORT = Number(process.env.PORT) || 5000;
@@ -36,6 +38,9 @@ app.get('/api/health', (_req: Request, res: Response) => {
   });
 });
 
+// Dokumentasi API interaktif menggunakan Swagger UI
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
 // Daftarkan seluruh rute API utama di bawah prefix /api
 app.use('/api', routes);
 
@@ -47,10 +52,11 @@ app.use((_req: Request, _res: Response, next: NextFunction) => {
 // Middleware penanganan error terpusat (wajib berada di urutan paling akhir)
 app.use(errorMiddleware);
 
-// Jalankan server hanya ketika file ini dieksekusi langsung (memudahkan pengujian Supertest)
-if (require.main === module) {
+// Pisahkan app.listen agar Supertest dapat mengimpor `app` di mode test tanpa bentrok port
+if (process.env.NODE_ENV !== 'test' && require.main === module) {
   app.listen(PORT, () => {
     console.log(`Server backend berjalan di http://localhost:${PORT}`);
+    console.log(`Dokumentasi Swagger tersedia di http://localhost:${PORT}/api-docs`);
   });
 }
 
