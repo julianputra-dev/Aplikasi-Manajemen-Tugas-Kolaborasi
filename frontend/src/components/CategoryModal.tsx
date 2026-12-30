@@ -30,32 +30,26 @@ const PRESET_COLORS = [
 
 export const CategoryModal = ({ isOpen, categories, onClose }: CategoryModalProps) => {
   const queryClient = useQueryClient();
-
-  // State form tambah kategori baru
   const [newName, setNewName] = useState('');
   const [newColor, setNewColor] = useState(PRESET_COLORS[0]);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // State edit kategori secara inline
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editColor, setEditColor] = useState(PRESET_COLORS[0]);
-
-  // State dialog konfirmasi hapus kategori
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
 
   // Invalidasi cache kategori dan tugas agar perubahan label/warna langsung tampil di dashboard
-  const invalidateCategoryAndTasks = async () => {
-    await Promise.all([
+  const invalidateAll = () =>
+    Promise.all([
       queryClient.invalidateQueries({ queryKey: ['categories'] }),
       queryClient.invalidateQueries({ queryKey: ['tasks'] }),
     ]);
-  };
 
   const createMutation = useMutation({
     mutationFn: createCategory,
     onSuccess: async () => {
-      await invalidateCategoryAndTasks();
+      await invalidateAll();
       setNewName('');
       setNewColor(PRESET_COLORS[0]);
       setFormError(null);
@@ -72,27 +66,21 @@ export const CategoryModal = ({ isOpen, categories, onClose }: CategoryModalProp
     mutationFn: ({ id, name, color }: { id: string; name: string; color: string }) =>
       updateCategory(id, { name, color }),
     onSuccess: async () => {
-      await invalidateCategoryAndTasks();
+      await invalidateAll();
       setEditingId(null);
       toast.success('Kategori berhasil diperbarui');
     },
-    onError: (error) => {
-      const apiError = extractApiError(error);
-      toast.error(apiError.message);
-    },
+    onError: (error) => toast.error(extractApiError(error).message),
   });
 
   const deleteMutation = useMutation({
     mutationFn: deleteCategory,
     onSuccess: async () => {
-      await invalidateCategoryAndTasks();
+      await invalidateAll();
       setDeletingCategory(null);
       toast.success('Kategori berhasil dihapus');
     },
-    onError: (error) => {
-      const apiError = extractApiError(error);
-      toast.error(apiError.message);
-    },
+    onError: (error) => toast.error(extractApiError(error).message),
   });
 
   if (!isOpen) return null;
@@ -106,12 +94,6 @@ export const CategoryModal = ({ isOpen, categories, onClose }: CategoryModalProp
     }
     setFormError(null);
     createMutation.mutate({ name: trimmed, color: newColor });
-  };
-
-  const startEditing = (cat: Category) => {
-    setEditingId(cat.id);
-    setEditName(cat.name);
-    setEditColor(cat.color || PRESET_COLORS[0]);
   };
 
   const handleSaveEdit = (id: string) => {
@@ -151,7 +133,6 @@ export const CategoryModal = ({ isOpen, categories, onClose }: CategoryModalProp
           </div>
 
           <div className="p-6 overflow-y-auto space-y-6">
-            {/* Form Tambah Kategori */}
             <form
               onSubmit={handleCreate}
               className="space-y-3 bg-zinc-50 p-4 rounded-xl border border-zinc-200"
@@ -187,7 +168,6 @@ export const CategoryModal = ({ isOpen, categories, onClose }: CategoryModalProp
                 </button>
               </div>
 
-              {/* Pilihan Warna Preset */}
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs text-zinc-500">Warna:</span>
                 {PRESET_COLORS.map((color) => (
@@ -207,7 +187,6 @@ export const CategoryModal = ({ isOpen, categories, onClose }: CategoryModalProp
               {formError && <p className="text-xs text-red-600">{formError}</p>}
             </form>
 
-            {/* Daftar Kategori */}
             <div className="space-y-2.5">
               <h3 className="text-sm font-semibold text-zinc-900">
                 Daftar Kategori ({categories.length})
@@ -277,7 +256,11 @@ export const CategoryModal = ({ isOpen, categories, onClose }: CategoryModalProp
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
-                              onClick={() => startEditing(cat)}
+                              onClick={() => {
+                                setEditingId(cat.id);
+                                setEditName(cat.name);
+                                setEditColor(cat.color || PRESET_COLORS[0]);
+                              }}
                               className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
                               title="Edit kategori"
                             >
@@ -321,9 +304,7 @@ export const CategoryModal = ({ isOpen, categories, onClose }: CategoryModalProp
         isLoading={deleteMutation.isPending}
         onCancel={() => setDeletingCategory(null)}
         onConfirm={() => {
-          if (deletingCategory) {
-            deleteMutation.mutate(deletingCategory.id);
-          }
+          if (deletingCategory) deleteMutation.mutate(deletingCategory.id);
         }}
       />
     </>

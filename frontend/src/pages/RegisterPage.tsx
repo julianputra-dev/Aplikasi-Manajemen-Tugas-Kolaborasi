@@ -7,6 +7,7 @@ import { CheckSquare, Loader2, Lock, Mail, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { extractApiError } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
+import { applyFieldErrors } from '../utils/taskUi';
 
 const registerFormSchema = z.object({
   name: z
@@ -35,11 +36,7 @@ export const RegisterPage = () => {
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerFormSchema),
-    defaultValues: {
-      name: '',
-      email: '',
-      password: '',
-    },
+    defaultValues: { name: '', email: '', password: '' },
   });
 
   const onSubmit = async (values: RegisterFormValues) => {
@@ -50,16 +47,7 @@ export const RegisterPage = () => {
       navigate('/dashboard', { replace: true });
     } catch (error) {
       const apiError = extractApiError(error);
-
-      // Petakan error validasi per-field (400) dari backend langsung ke form
-      if (apiError.errors) {
-        Object.entries(apiError.errors).forEach(([field, message]) => {
-          if (field === 'name' || field === 'email' || field === 'password') {
-            setError(field, { type: 'server', message });
-          }
-        });
-      }
-
+      applyFieldErrors(apiError.errors, setError, ['name', 'email', 'password']);
       setServerError(apiError.message);
       toast.error(apiError.message);
     }
@@ -104,9 +92,7 @@ export const RegisterPage = () => {
                 }`}
               />
             </div>
-            {errors.name && (
-              <p className="mt-1.5 text-xs text-red-600">{errors.name.message}</p>
-            )}
+            {errors.name && <p className="mt-1.5 text-xs text-red-600">{errors.name.message}</p>}
           </div>
 
           <div>
@@ -128,9 +114,7 @@ export const RegisterPage = () => {
                 }`}
               />
             </div>
-            {errors.email && (
-              <p className="mt-1.5 text-xs text-red-600">{errors.email.message}</p>
-            )}
+            {errors.email && <p className="mt-1.5 text-xs text-red-600">{errors.email.message}</p>}
           </div>
 
           <div>

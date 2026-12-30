@@ -16,10 +16,6 @@ export interface AuthResult {
   token: string;
 }
 
-/**
- * Mendaftarkan akun pengguna baru:
- * cek duplikasi email, hash password dengan bcryptjs, simpan ke database, lalu terbitkan JWT.
- */
 export const register = async (input: RegisterInput): Promise<AuthResult> => {
   const existingUser = await findUserByEmail(input.email);
   if (existingUser) {
@@ -27,54 +23,27 @@ export const register = async (input: RegisterInput): Promise<AuthResult> => {
   }
 
   const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
+  const user = await createUser({ name: input.name, email: input.email, passwordHash });
 
-  const user = await createUser({
-    name: input.name,
-    email: input.email,
-    passwordHash,
-  });
-
-  const token = signToken({ userId: user.id });
-
-  return { user, token };
+  return { user, token: signToken({ userId: user.id }) };
 };
 
-/**
- * Memverifikasi kredensial login pengguna.
- * Pesan error dibuat generik agar tidak membocorkan apakah email terdaftar atau tidak.
- */
 export const login = async (input: LoginInput): Promise<AuthResult> => {
   const user = await findUserByEmail(input.email);
-  if (!user) {
+  if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
     throw new AppError(401, 'Email atau password salah');
   }
 
-  const isPasswordValid = await bcrypt.compare(input.password, user.passwordHash);
-  if (!isPasswordValid) {
-    throw new AppError(401, 'Email atau password salah');
-  }
-
-  const token = signToken({ userId: user.id });
-
-  // Kembalikan hanya data profil aman tanpa passwordHash
-  const safeUser: SafeUser = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    createdAt: user.createdAt,
+  return {
+    user: { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt },
+    token: signToken({ userId: user.id }),
   };
-
-  return { user: safeUser, token };
 };
 
-/**
- * Mengambil profil pengguna aktif berdasarkan userId hasil verifikasi JWT.
- */
 export const getCurrentUser = async (userId: string): Promise<SafeUser> => {
   const user = await findUserById(userId);
   if (!user) {
     throw new AppError(401, 'Pengguna tidak ditemukan atau sesi tidak valid');
   }
-
   return user;
 };

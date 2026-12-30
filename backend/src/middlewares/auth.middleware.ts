@@ -2,33 +2,23 @@ import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../utils/appError';
 import { verifyToken } from '../utils/jwt';
 
-// Perluasan tipe Request Express agar properti req.user dikenal oleh TypeScript
 declare global {
   namespace Express {
     interface Request {
-      user?: {
-        userId: string;
-      };
+      user?: { userId: string };
     }
   }
 }
 
-/**
- * Middleware autentikasi berbasis HTTP-Only Cookie JWT.
- * Membaca cookie `token`, memverifikasi tanda tangan JWT, lalu menyimpan
- * `userId` ke `req.user` untuk digunakan pengecekan anti-IDOR di layer berikutnya.
- */
+// Verifikasi JWT dari HTTP-Only Cookie `token` lalu simpan userId ke req.user
 export const authMiddleware = (req: Request, _res: Response, next: NextFunction): void => {
   const token = req.cookies?.token as string | undefined;
-
   if (!token) {
-    next(new AppError(401, 'Tidak terautentikasi. Silakan login terlebih dahulu.'));
-    return;
+    return next(new AppError(401, 'Tidak terautentikasi. Silakan login terlebih dahulu.'));
   }
 
   try {
-    const decoded = verifyToken(token);
-    req.user = { userId: decoded.userId };
+    req.user = { userId: verifyToken(token).userId };
     next();
   } catch {
     next(new AppError(401, 'Token tidak valid atau sesi telah berakhir. Silakan login kembali.'));

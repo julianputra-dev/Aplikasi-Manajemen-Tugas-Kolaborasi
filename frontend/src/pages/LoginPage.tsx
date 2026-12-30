@@ -7,6 +7,7 @@ import { CheckSquare, Loader2, Lock, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { extractApiError } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
+import { applyFieldErrors } from '../utils/taskUi';
 
 const loginFormSchema = z.object({
   email: z.string().trim().min(1, 'Email wajib diisi').email('Format email tidak valid'),
@@ -27,10 +28,7 @@ export const LoginPage = () => {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-    },
+    defaultValues: { email: '', password: '' },
   });
 
   const onSubmit = async (values: LoginFormValues) => {
@@ -41,16 +39,7 @@ export const LoginPage = () => {
       navigate('/dashboard', { replace: true });
     } catch (error) {
       const apiError = extractApiError(error);
-
-      // Petakan error validasi per-field (400) dari backend langsung ke form
-      if (apiError.errors) {
-        Object.entries(apiError.errors).forEach(([field, message]) => {
-          if (field === 'email' || field === 'password') {
-            setError(field, { type: 'server', message });
-          }
-        });
-      }
-
+      applyFieldErrors(apiError.errors, setError, ['email', 'password']);
       setServerError(apiError.message);
       toast.error(apiError.message);
     }
@@ -95,9 +84,7 @@ export const LoginPage = () => {
                 }`}
               />
             </div>
-            {errors.email && (
-              <p className="mt-1.5 text-xs text-red-600">{errors.email.message}</p>
-            )}
+            {errors.email && <p className="mt-1.5 text-xs text-red-600">{errors.email.message}</p>}
           </div>
 
           <div>

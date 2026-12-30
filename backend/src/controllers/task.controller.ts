@@ -1,6 +1,5 @@
-import { NextFunction, Request, Response } from 'express';
 import * as taskService from '../services/task.service';
-import { AppError } from '../utils/appError';
+import { asyncHandler, getAuthUserId } from '../utils/asyncHandler';
 import {
   createTaskSchema,
   idParamSchema,
@@ -8,137 +7,38 @@ import {
   updateTaskSchema,
 } from '../validators/schemas';
 
-/**
- * Helper mengambil userId aktif yang sudah diverifikasi oleh authMiddleware.
- */
-const getAuthenticatedUserId = (req: Request): string => {
-  const userId = req.user?.userId;
-  if (!userId) {
-    throw new AppError(401, 'Tidak terautentikasi. Silakan login terlebih dahulu.');
-  }
-  return userId;
-};
+export const getTasks = asyncHandler(async (req, res) => {
+  const query = taskQuerySchema.parse(req.query);
+  const { tasks, meta } = await taskService.getTasks(getAuthUserId(req), query);
 
-/**
- * GET /api/tasks
- * Mengambil daftar tugas milik pengguna aktif dengan filter, search, sort, dan pagination server-side.
- */
-export const getTasks = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const userId = getAuthenticatedUserId(req);
-    const validatedQuery = taskQuerySchema.parse(req.query);
+  res.status(200).json({ success: true, data: tasks, meta });
+});
 
-    const { tasks, meta } = await taskService.getTasks(userId, validatedQuery);
+export const getTaskDetail = asyncHandler(async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  const task = await taskService.getTaskDetail(getAuthUserId(req), id);
 
-    res.status(200).json({
-      success: true,
-      data: tasks,
-      meta,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  res.status(200).json({ success: true, data: task });
+});
 
-/**
- * GET /api/tasks/:id
- * Mengambil detail satu tugas lengkap dengan daftar activity log (`logs`).
- */
-export const getTaskDetail = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const userId = getAuthenticatedUserId(req);
-    const { id } = idParamSchema.parse(req.params);
+export const createTask = asyncHandler(async (req, res) => {
+  const input = createTaskSchema.parse(req.body);
+  const task = await taskService.createTask(getAuthUserId(req), input);
 
-    const task = await taskService.getTaskDetail(userId, id);
+  res.status(201).json({ success: true, message: 'Tugas berhasil dibuat', data: task });
+});
 
-    res.status(200).json({
-      success: true,
-      data: task,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+export const updateTask = asyncHandler(async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  const input = updateTaskSchema.parse(req.body);
+  const task = await taskService.updateTask(getAuthUserId(req), id, input);
 
-/**
- * POST /api/tasks
- * Membuat tugas baru beserta log CREATED otomatis (201 Created).
- */
-export const createTask = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const userId = getAuthenticatedUserId(req);
-    const validatedInput = createTaskSchema.parse(req.body);
+  res.status(200).json({ success: true, message: 'Tugas berhasil diperbarui', data: task });
+});
 
-    const task = await taskService.createTask(userId, validatedInput);
+export const deleteTask = asyncHandler(async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  await taskService.deleteTask(getAuthUserId(req), id);
 
-    res.status(201).json({
-      success: true,
-      message: 'Tugas berhasil dibuat',
-      data: task,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-/**
- * PATCH /api/tasks/:id
- * Memperbarui data/status tugas (mencatat STATUS_CHANGED otomatis jika status berubah).
- */
-export const updateTask = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const userId = getAuthenticatedUserId(req);
-    const { id } = idParamSchema.parse(req.params);
-    const validatedInput = updateTaskSchema.parse(req.body);
-
-    const task = await taskService.updateTask(userId, id, validatedInput);
-
-    res.status(200).json({
-      success: true,
-      message: 'Tugas berhasil diperbarui',
-      data: task,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-/**
- * DELETE /api/tasks/:id
- * Menghapus tugas milik pengguna aktif secara permanen beserta riwayat log-nya.
- */
-export const deleteTask = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const userId = getAuthenticatedUserId(req);
-    const { id } = idParamSchema.parse(req.params);
-
-    await taskService.deleteTask(userId, id);
-
-    res.status(200).json({
-      success: true,
-      message: 'Tugas berhasil dihapus',
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  res.status(200).json({ success: true, message: 'Tugas berhasil dihapus' });
+});

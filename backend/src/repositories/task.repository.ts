@@ -2,12 +2,8 @@ import { Prisma, Task, TaskLogAction, TaskPriority, TaskStatus } from '@prisma/c
 import { prisma } from '../utils/prisma';
 import { TaskQueryInput } from '../validators/schemas';
 
-// Seleksi kolom kategori ringkas yang disertakan pada respons daftar dan detail tugas
-const categorySummarySelect = {
-  id: true,
-  name: true,
-  color: true,
-} as const;
+const categorySummarySelect = { id: true, name: true, color: true } as const;
+const txOptions = { maxWait: 10000, timeout: 15000 };
 
 export type TaskWithCategory = Prisma.TaskGetPayload<{
   include: { category: { select: typeof categorySummarySelect } };
@@ -43,54 +39,30 @@ export interface TaskStatusChange {
   newStatus: TaskStatus;
 }
 
-/**
- * Mengambil daftar tugas milik pengguna aktif dengan dukungan:
- * - Server-side filtering (status, priority, categoryId)
- * - Pencarian judul case-insensitive (search)
- * - Sorting dinamis (dueDate, priority, createdAt)
- * - Pagination (skip, take, serta totalItems untuk perhitungan totalPages)
- */
 export const findTasks = async (
   userId: string,
   query: TaskQueryInput
 ): Promise<{ tasks: TaskWithCategory[]; totalItems: number }> => {
-  // Selalu batasi query berdasarkan userId agar data antar pengguna terisolasi
   const where: Prisma.TaskWhereInput = {
     userId,
-    ...(query.status ? { status: query.status } : {}),
-    ...(query.priority ? { priority: query.priority } : {}),
-    ...(query.categoryId ? { categoryId: query.categoryId } : {}),
-    ...(query.search
-      ? {
-          title: {
-            contains: query.search,
-            mode: 'insensitive',
-          },
-        }
-      : {}),
+    ...(query.status && { status: query.status }),
+    ...(query.priority && { priority: query.priority }),
+    ...(query.categoryId && { categoryId: query.categoryId }),
+    ...(query.search && { title: { contains: query.search, mode: 'insensitive' } }),
   };
 
-  // Susun urutan pengurutan; tambahkan fallback createdAt desc agar urutan pagination stabil
   const orderBy: Prisma.TaskOrderByWithRelationInput[] =
     query.sortBy === 'createdAt'
       ? [{ createdAt: query.sortOrder }]
       : [{ [query.sortBy]: query.sortOrder }, { createdAt: 'desc' }];
 
-  const skip = (query.page - 1) * query.limit;
-  const take = query.limit;
-
-  // Jalankan query daftar tugas dan penghitungan total secara paralel
   const [tasks, totalItems] = await Promise.all([
     prisma.task.findMany({
       where,
       orderBy,
-      skip,
-      take,
-      include: {
-        category: {
-          select: categorySummarySelect,
-        },
-      },
+      skip: (query.page - 1) * query.limit,
+      take: query.limit,
+      include: { category: { select: categorySummarySelect } },
     }),
     prisma.task.count({ where }),
   ]);
@@ -98,92 +70,54 @@ export const findTasks = async (
   return { tasks, totalItems };
 };
 
-/**
- * Mengambil detail lengkap satu tugas beserta kategori dan riwayat aktivitas (task_logs)
- * yang diurutkan dari yang paling baru.
- */
-export const findTaskByIdWithLogs = async (taskId: string): Promise<TaskWithDetails | null> => {
-  return prisma.task.findUnique({
+export const findTaskByIdWithLogs = (taskId: string): Promise<TaskWithDetails | null> =>
+  prisma.task.findUnique({
     where: { id: taskId },
     include: {
-      category: {
-        select: categorySummarySelect,
-      },
-      logs: {
-        orderBy: { createdAt: 'desc' },
-      },
+      category: { select: categorySummarySelect },
+      logs: { orderBy: { createdAt: 'desc' } },
     },
   });
-};
 
-/**
- * Mengambil data dasar tugas berdasarkan ID untuk pengecekan keberadaan dan kepemilikan (anti-IDOR).
- */
-export const findTaskById = async (taskId: string): Promise<Task | null> => {
-  return prisma.task.findUnique({
-    where: { id: taskId },
-  });
-};
+export const findTaskById = (taskId: string): Promise<Task | null> =>
+  prisma.task.findUnique({ where: { id: taskId } });
 
-/**
- * Membuat tugas baru sekaligus mencatat entri awal `CREATED` di tabel `task_logs`
- * dalam satu transaksi atomik (prisma.$transaction) agar data selalu konsisten.
- */
-export const createTaskWithLog = async (
+// Simpan tugas dan catat log CREATED dalam satu transaksi atomik
+export const createTaskWithLog = (
   userId: string,
   data: CreateTaskRepoData
-): Promise<TaskWithCategory> => {
-  return prisma.$transaction(async (tx) => {
-    const createdTask = await tx.task.create({
-      data: {
-        userId,
-        title: data.title,
-        description: data.description,
-        status: data.status,
-        priority: data.priority,
-        dueDate: data.dueDate,
-        categoryId: data.categoryId,
-      },
-      include: {
-        category: {
-          select: categorySummarySelect,
-        },
-      },
+): Promise<TaskWithCategory> =>
+  prisma.$transaction(async (tx) => {
+    const task = await tx.task.create({
+      data: { userId, ...data },
+      include: { category: { select: categorySummarySelect } },
     });
 
     await tx.taskLog.create({
       data: {
-        taskId: createdTask.id,
+        taskId: task.id,
         userId,
         action: TaskLogAction.CREATED,
         previousStatus: null,
-        newStatus: createdTask.status,
+        newStatus: task.status,
       },
     });
 
-    return createdTask;
-  }, { maxWait: 10000, timeout: 15000 });
-};
+    return task;
+  }, txOptions);
 
-/**
- * Memperbarui data tugas dalam satu transaksi atomik (prisma.$transaction).
- * Jika status tugas berubah (statusChange tersedia), sistem otomatis mencatat entri `STATUS_CHANGED`.
- */
-export const updateTaskWithLog = async (
+// Perbarui tugas sekaligus catat log STATUS_CHANGED bila status berubah
+export const updateTaskWithLog = (
   taskId: string,
   userId: string,
   data: UpdateTaskRepoData,
   statusChange?: TaskStatusChange
-): Promise<TaskWithCategory> => {
-  return prisma.$transaction(async (tx) => {
-    const updatedTask = await tx.task.update({
+): Promise<TaskWithCategory> =>
+  prisma.$transaction(async (tx) => {
+    const task = await tx.task.update({
       where: { id: taskId },
       data,
-      include: {
-        category: {
-          select: categorySummarySelect,
-        },
-      },
+      include: { category: { select: categorySummarySelect } },
     });
 
     if (statusChange) {
@@ -198,16 +132,8 @@ export const updateTaskWithLog = async (
       });
     }
 
-    return updatedTask;
-  }, { maxWait: 10000, timeout: 15000 });
-};
+    return task;
+  }, txOptions);
 
-/**
- * Menghapus tugas secara permanen.
- * Seluruh entri di tabel `task_logs` terkait ikut terhapus otomatis melalui ON DELETE CASCADE.
- */
-export const deleteTask = async (taskId: string): Promise<Task> => {
-  return prisma.task.delete({
-    where: { id: taskId },
-  });
-};
+export const deleteTask = (taskId: string): Promise<Task> =>
+  prisma.task.delete({ where: { id: taskId } });

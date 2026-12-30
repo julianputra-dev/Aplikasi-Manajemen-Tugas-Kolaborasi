@@ -46,9 +46,6 @@ const INITIAL_FILTERS: TaskFilterState = {
 
 const PAGE_LIMIT = 9;
 
-/**
- * Komponen skeleton loading netral selama daftar tugas sedang dimuat dari server.
- */
 const TaskSkeletonGrid = () => (
   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
     {Array.from({ length: 6 }).map((_, idx) => (
@@ -76,22 +73,16 @@ const TaskSkeletonGrid = () => (
 
 export const DashboardPage = () => {
   const queryClient = useQueryClient();
-
-  // State filter, pencarian, dan halaman pagination
   const [filters, setFilters] = useState<TaskFilterState>(INITIAL_FILTERS);
-  const [page, setPage] = useState<number>(1);
-
-  // Gunakan debounce 400 ms agar pencarian judul tidak memicu request di setiap ketikan tombol
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(filters.search, 400);
 
-  // State kontrol modal dan dialog konfirmasi
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
 
-  // Kembalikan halaman ke 1 setiap kali kriteria pencarian atau filter berubah
   useEffect(() => {
     setPage(1);
   }, [
@@ -104,23 +95,17 @@ export const DashboardPage = () => {
   ]);
 
   const queryParams: TaskQueryParams = {
+    ...filters,
     search: debouncedSearch,
-    status: filters.status,
-    priority: filters.priority,
-    categoryId: filters.categoryId,
-    sortBy: filters.sortBy,
-    sortOrder: filters.sortOrder,
     page,
     limit: PAGE_LIMIT,
   };
 
-  // Query daftar kategori milik pengguna aktif
   const { data: categories = [] } = useQuery({
     queryKey: ['categories'],
     queryFn: fetchCategories,
   });
 
-  // Query daftar tugas server-side (otomatis di-refetch saat queryParams berubah)
   const {
     data: taskResponse,
     isLoading: isLoadingTasks,
@@ -133,67 +118,38 @@ export const DashboardPage = () => {
   });
 
   const tasks = taskResponse?.data ?? [];
-  const meta = taskResponse?.meta ?? {
-    page: 1,
-    limit: PAGE_LIMIT,
-    totalItems: 0,
-    totalPages: 0,
-  };
+  const meta = taskResponse?.meta ?? { page: 1, limit: PAGE_LIMIT, totalItems: 0, totalPages: 0 };
 
-  // Helper invalidasi cache TanStack Query agar daftar tugas dan activity log langsung diperbarui
-  const invalidateTasksCache = async () => {
-    await Promise.all([
+  // Invalidasi cache daftar tugas dan detail log agar UI otomatis sinkron setelah mutasi
+  const invalidateTasks = () =>
+    Promise.all([
       queryClient.invalidateQueries({ queryKey: ['tasks'] }),
       queryClient.invalidateQueries({ queryKey: ['task-detail'] }),
     ]);
-  };
 
-  // Mutasi tambah tugas
   const createTaskMutation = useMutation({
-    mutationFn: (payload: CreateTaskPayload) => createTask(payload),
+    mutationFn: createTask,
     onSuccess: async () => {
-      await invalidateTasksCache();
+      await invalidateTasks();
       toast.success('Tugas baru berhasil dibuat');
     },
   });
 
-  // Mutasi perbarui tugas (dari modal edit maupun dropdown status cepat)
   const updateTaskMutation = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: UpdateTaskPayload }) =>
       updateTask(id, payload),
-    onSuccess: async () => {
-      await invalidateTasksCache();
-    },
+    onSuccess: invalidateTasks,
   });
 
-  // Mutasi hapus tugas permanen
   const deleteTaskMutation = useMutation({
-    mutationFn: (id: string) => deleteTask(id),
+    mutationFn: deleteTask,
     onSuccess: async () => {
-      await invalidateTasksCache();
+      await invalidateTasks();
       setDeletingTask(null);
       toast.success('Tugas berhasil dihapus');
     },
-    onError: (error) => {
-      toast.error(extractApiError(error).message);
-    },
+    onError: (error) => toast.error(extractApiError(error).message),
   });
-
-  const handleFilterChange = <K extends keyof TaskFilterState>(
-    key: K,
-    value: TaskFilterState[K]
-  ) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const handleSortChange = (sortBy: TaskSortBy, sortOrder: SortOrder) => {
-    setFilters((prev) => ({ ...prev, sortBy, sortOrder }));
-  };
-
-  const handleResetFilters = () => {
-    setFilters(INITIAL_FILTERS);
-    setPage(1);
-  };
 
   const hasActiveFilters = Boolean(
     filters.search.trim() ||
@@ -204,38 +160,34 @@ export const DashboardPage = () => {
       filters.sortOrder !== 'desc'
   );
 
-  const handleOpenCreateTask = () => {
-    setEditingTask(null);
-    setIsTaskFormOpen(true);
-  };
+  const handleFilterChange = <K extends keyof TaskFilterState>(
+    key: K,
+    value: TaskFilterState[K]
+  ) => setFilters((prev) => ({ ...prev, [key]: value }));
 
-  const handleOpenEditTask = (task: Task) => {
-    setEditingTask(task);
-    setIsTaskFormOpen(true);
+  const handleSortChange = (sortBy: TaskSortBy, sortOrder: SortOrder) =>
+    setFilters((prev) => ({ ...prev, sortBy, sortOrder }));
+
+  const handleResetFilters = () => {
+    setFilters(INITIAL_FILTERS);
+    setPage(1);
   };
 
   const handleSubmitTaskForm = async (payload: CreateTaskPayload | UpdateTaskPayload) => {
     if (editingTask) {
-      await updateTaskMutation.mutateAsync({
-        id: editingTask.id,
-        payload,
-      });
+      await updateTaskMutation.mutateAsync({ id: editingTask.id, payload });
       toast.success('Tugas berhasil diperbarui');
-    } else {
-      await createTaskMutation.mutateAsync(payload as CreateTaskPayload);
+      return;
     }
+    await createTaskMutation.mutateAsync(payload as CreateTaskPayload);
   };
 
   const handleQuickStatusChange = (taskId: string, status: TaskStatus) => {
     updateTaskMutation.mutate(
       { id: taskId, payload: { status } },
       {
-        onSuccess: () => {
-          toast.success('Status tugas berhasil diperbarui');
-        },
-        onError: (error) => {
-          toast.error(extractApiError(error).message);
-        },
+        onSuccess: () => toast.success('Status tugas berhasil diperbarui'),
+        onError: (error) => toast.error(extractApiError(error).message),
       }
     );
   };
@@ -245,7 +197,6 @@ export const DashboardPage = () => {
       <Navbar onOpenCategories={() => setIsCategoryModalOpen(true)} />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        {/* Header Dashboard & Tombol Tambah Tugas */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">
@@ -259,7 +210,10 @@ export const DashboardPage = () => {
 
           <button
             type="button"
-            onClick={handleOpenCreateTask}
+            onClick={() => {
+              setEditingTask(null);
+              setIsTaskFormOpen(true);
+            }}
             className="h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 text-sm font-medium text-white hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -267,7 +221,6 @@ export const DashboardPage = () => {
           </button>
         </div>
 
-        {/* Filter, Search Debounced, & Dropdown Pengurutan Eksplisit */}
         <TaskFilterBar
           filters={filters}
           categories={categories}
@@ -277,7 +230,6 @@ export const DashboardPage = () => {
           hasActiveFilters={hasActiveFilters}
         />
 
-        {/* Daftar Tugas / Loading / Error / Empty State */}
         {isLoadingTasks ? (
           <TaskSkeletonGrid />
         ) : isTasksError ? (
@@ -331,7 +283,10 @@ export const DashboardPage = () => {
                 </p>
                 <button
                   type="button"
-                  onClick={handleOpenCreateTask}
+                  onClick={() => {
+                    setEditingTask(null);
+                    setIsTaskFormOpen(true);
+                  }}
                   className="h-10 px-4 inline-flex items-center gap-2 text-sm font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800 transition-colors"
                 >
                   <Plus className="w-4 h-4" />
@@ -349,14 +304,16 @@ export const DashboardPage = () => {
                   task={task}
                   isUpdatingStatus={updateTaskMutation.isPending}
                   onQuickStatusChange={handleQuickStatusChange}
-                  onViewDetail={(id) => setDetailTaskId(id)}
-                  onEdit={handleOpenEditTask}
-                  onDelete={(selectedTask) => setDeletingTask(selectedTask)}
+                  onViewDetail={setDetailTaskId}
+                  onEdit={(selected) => {
+                    setEditingTask(selected);
+                    setIsTaskFormOpen(true);
+                  }}
+                  onDelete={setDeletingTask}
                 />
               ))}
             </div>
 
-            {/* Kontrol Server-Side Pagination */}
             {meta.totalPages > 1 && (
               <div className="bg-white rounded-xl border border-zinc-200 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <p className="text-sm text-zinc-600">
@@ -391,7 +348,6 @@ export const DashboardPage = () => {
         )}
       </main>
 
-      {/* Modal Tambah / Edit Tugas */}
       <TaskFormModal
         isOpen={isTaskFormOpen}
         editingTask={editingTask}
@@ -403,17 +359,14 @@ export const DashboardPage = () => {
         onSubmitTask={handleSubmitTaskForm}
       />
 
-      {/* Modal Detail Tugas & Timeline Activity Log */}
       <TaskDetailModal taskId={detailTaskId} onClose={() => setDetailTaskId(null)} />
 
-      {/* Modal Manajemen Kategori */}
       <CategoryModal
         isOpen={isCategoryModalOpen}
         categories={categories}
         onClose={() => setIsCategoryModalOpen(false)}
       />
 
-      {/* Dialog Konfirmasi Hapus Tugas */}
       <ConfirmDialog
         isOpen={Boolean(deletingTask)}
         title="Hapus Tugas Permanen?"
@@ -422,9 +375,7 @@ export const DashboardPage = () => {
         isLoading={deleteTaskMutation.isPending}
         onCancel={() => setDeletingTask(null)}
         onConfirm={() => {
-          if (deletingTask) {
-            deleteTaskMutation.mutate(deletingTask.id);
-          }
+          if (deletingTask) deleteTaskMutation.mutate(deletingTask.id);
         }}
       />
     </div>

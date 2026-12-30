@@ -10,16 +10,10 @@ import { RegisterPage } from './pages/RegisterPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
+    queries: { retry: 1, refetchOnWindowFocus: false },
   },
 });
 
-/**
- * Layar pemuatan singkat saat aplikasi mengecek status sesi aktif ke /api/auth/me.
- */
 const FullPageLoader = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-zinc-50 text-zinc-600 gap-3">
     <Loader2 className="w-7 h-7 animate-spin text-zinc-900" />
@@ -27,38 +21,16 @@ const FullPageLoader = () => (
   </div>
 );
 
-/**
- * Pembungkus rute privat: mengarahkan otomatis ke /login jika pengguna belum terautentikasi.
- */
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return <FullPageLoader />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <>{children}</>;
+  if (isLoading) return <FullPageLoader />;
+  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
 };
 
-/**
- * Pembungkus rute tamu (login/register): jika sudah login, langsung arahkan ke /dashboard.
- */
 const GuestRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return <FullPageLoader />;
-  }
-
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  return <>{children}</>;
+  if (isLoading) return <FullPageLoader />;
+  return isAuthenticated ? <Navigate to="/dashboard" replace /> : <>{children}</>;
 };
 
 export function App() {
@@ -67,35 +39,13 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route
-              path="/login"
-              element={
-                <GuestRoute>
-                  <LoginPage />
-                </GuestRoute>
-              }
-            />
-            <Route
-              path="/register"
-              element={
-                <GuestRoute>
-                  <RegisterPage />
-                </GuestRoute>
-              }
-            />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <DashboardPage />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+            <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
+            <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </BrowserRouter>
-
         <Toaster position="top-right" richColors closeButton />
       </AuthProvider>
     </QueryClientProvider>

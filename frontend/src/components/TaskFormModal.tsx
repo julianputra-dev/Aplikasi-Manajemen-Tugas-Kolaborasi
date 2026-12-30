@@ -6,6 +6,7 @@ import { Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { extractApiError } from '../api/client';
 import type { Category, CreateTaskPayload, Task, UpdateTaskPayload } from '../types';
+import { applyFieldErrors, PRIORITY_OPTIONS, STATUS_OPTIONS } from '../utils/taskUi';
 
 const taskFormSchema = z.object({
   title: z
@@ -13,11 +14,7 @@ const taskFormSchema = z.object({
     .trim()
     .min(1, 'Judul tugas wajib diisi')
     .max(200, 'Judul tugas maksimal 200 karakter'),
-  description: z
-    .string()
-    .trim()
-    .max(2000, 'Deskripsi tugas maksimal 2000 karakter')
-    .optional(),
+  description: z.string().trim().max(2000, 'Deskripsi tugas maksimal 2000 karakter').optional(),
   status: z.enum(['TODO', 'IN_PROGRESS', 'DONE']),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']),
   dueDate: z.string().optional(),
@@ -25,6 +22,24 @@ const taskFormSchema = z.object({
 });
 
 type TaskFormValues = z.infer<typeof taskFormSchema>;
+
+const TASK_FORM_FIELDS: readonly (keyof TaskFormValues)[] = [
+  'title',
+  'description',
+  'status',
+  'priority',
+  'dueDate',
+  'categoryId',
+];
+
+const EMPTY_FORM: TaskFormValues = {
+  title: '',
+  description: '',
+  status: 'TODO',
+  priority: 'MEDIUM',
+  dueDate: '',
+  categoryId: '',
+};
 
 interface TaskFormModalProps {
   isOpen: boolean;
@@ -34,11 +49,6 @@ interface TaskFormModalProps {
   onSubmitTask: (payload: CreateTaskPayload | UpdateTaskPayload) => Promise<void>;
 }
 
-const toDateInputValue = (isoDate: string | null): string => {
-  if (!isoDate) return '';
-  return isoDate.slice(0, 10);
-};
-
 export const TaskFormModal = ({
   isOpen,
   editingTask,
@@ -46,8 +56,6 @@ export const TaskFormModal = ({
   onClose,
   onSubmitTask,
 }: TaskFormModalProps) => {
-  const isEditing = Boolean(editingTask);
-
   const {
     register,
     handleSubmit,
@@ -56,75 +64,42 @@ export const TaskFormModal = ({
     formState: { errors, isSubmitting },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
-    defaultValues: {
-      title: '',
-      description: '',
-      status: 'TODO',
-      priority: 'MEDIUM',
-      dueDate: '',
-      categoryId: '',
-    },
+    defaultValues: EMPTY_FORM,
   });
 
   useEffect(() => {
     if (!isOpen) return;
 
-    if (editingTask) {
-      reset({
-        title: editingTask.title,
-        description: editingTask.description ?? '',
-        status: editingTask.status,
-        priority: editingTask.priority,
-        dueDate: toDateInputValue(editingTask.dueDate),
-        categoryId: editingTask.categoryId ?? '',
-      });
-    } else {
-      reset({
-        title: '',
-        description: '',
-        status: 'TODO',
-        priority: 'MEDIUM',
-        dueDate: '',
-        categoryId: '',
-      });
-    }
+    reset(
+      editingTask
+        ? {
+            title: editingTask.title,
+            description: editingTask.description ?? '',
+            status: editingTask.status,
+            priority: editingTask.priority,
+            dueDate: editingTask.dueDate ? editingTask.dueDate.slice(0, 10) : '',
+            categoryId: editingTask.categoryId ?? '',
+          }
+        : EMPTY_FORM
+    );
   }, [isOpen, editingTask, reset]);
 
   if (!isOpen) return null;
 
   const onSubmit = async (values: TaskFormValues) => {
     try {
-      const payload: CreateTaskPayload = {
+      await onSubmitTask({
         title: values.title,
-        description: values.description && values.description.length > 0 ? values.description : null,
+        description: values.description || null,
         status: values.status,
         priority: values.priority,
         dueDate: values.dueDate ? new Date(`${values.dueDate}T23:59:59.000Z`).toISOString() : null,
-        categoryId: values.categoryId ? values.categoryId : null,
-      };
-
-      await onSubmitTask(payload);
+        categoryId: values.categoryId || null,
+      });
       onClose();
     } catch (error) {
       const apiError = extractApiError(error);
-
-      // Tampilkan pesan error validasi per-field dari backend langsung di input terkait
-      if (apiError.errors) {
-        const validFields: Array<keyof TaskFormValues> = [
-          'title',
-          'description',
-          'status',
-          'priority',
-          'dueDate',
-          'categoryId',
-        ];
-        Object.entries(apiError.errors).forEach(([field, message]) => {
-          if (validFields.includes(field as keyof TaskFormValues)) {
-            setError(field as keyof TaskFormValues, { type: 'server', message });
-          }
-        });
-      }
-
+      applyFieldErrors(apiError.errors, setError, TASK_FORM_FIELDS);
       toast.error(apiError.message);
     }
   };
@@ -139,7 +114,7 @@ export const TaskFormModal = ({
       <div className="w-full max-w-lg bg-white rounded-xl shadow-lg border border-zinc-200 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200">
           <h2 id="task-form-modal-title" className="text-base font-semibold text-zinc-900">
-            {isEditing ? 'Edit Tugas' : 'Tambah Tugas Baru'}
+            {editingTask ? 'Edit Tugas' : 'Tambah Tugas Baru'}
           </h2>
           <button
             type="button"
@@ -151,7 +126,6 @@ export const TaskFormModal = ({
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4" noValidate>
-          {/* Judul */}
           <div>
             <label htmlFor="task-title" className="block text-sm font-medium text-zinc-900 mb-1.5">
               Judul Tugas <span className="text-red-600">*</span>
@@ -170,7 +144,6 @@ export const TaskFormModal = ({
             {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
           </div>
 
-          {/* Deskripsi */}
           <div>
             <label
               htmlFor="task-description"
@@ -194,7 +167,6 @@ export const TaskFormModal = ({
             )}
           </div>
 
-          {/* Status & Prioritas */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label
@@ -208,9 +180,11 @@ export const TaskFormModal = ({
                 {...register('status')}
                 className="w-full h-10 px-3 text-sm rounded-lg border border-zinc-300 bg-white text-zinc-900 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               >
-                <option value="TODO">Belum Dikerjakan</option>
-                <option value="IN_PROGRESS">Sedang Dikerjakan</option>
-                <option value="DONE">Selesai</option>
+                {STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
               {errors.status && (
                 <p className="mt-1 text-xs text-red-600">{errors.status.message}</p>
@@ -229,9 +203,11 @@ export const TaskFormModal = ({
                 {...register('priority')}
                 className="w-full h-10 px-3 text-sm rounded-lg border border-zinc-300 bg-white text-zinc-900 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               >
-                <option value="LOW">Rendah</option>
-                <option value="MEDIUM">Sedang</option>
-                <option value="HIGH">Tinggi</option>
+                {PRIORITY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
               {errors.priority && (
                 <p className="mt-1 text-xs text-red-600">{errors.priority.message}</p>
@@ -239,7 +215,6 @@ export const TaskFormModal = ({
             </div>
           </div>
 
-          {/* Tenggat Waktu & Kategori */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label
@@ -284,7 +259,6 @@ export const TaskFormModal = ({
             </div>
           </div>
 
-          {/* Tombol Aksi */}
           <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-zinc-100">
             <button
               type="button"
@@ -300,7 +274,7 @@ export const TaskFormModal = ({
               className="h-9 px-4 inline-flex items-center gap-2 text-sm font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800 disabled:opacity-60 transition-colors"
             >
               {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isEditing ? 'Simpan Perubahan' : 'Buat Tugas'}
+              {editingTask ? 'Simpan Perubahan' : 'Buat Tugas'}
             </button>
           </div>
         </form>

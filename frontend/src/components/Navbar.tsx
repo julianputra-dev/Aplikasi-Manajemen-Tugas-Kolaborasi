@@ -29,7 +29,6 @@ export const Navbar = ({ onOpenCategories }: NavbarProps) => {
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-zinc-200">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        {/* Identitas Aplikasi */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-lg bg-zinc-900 text-white flex items-center justify-center shrink-0">
             <CheckSquare className="w-4 h-4 stroke-[1.75]" />
@@ -44,7 +43,6 @@ export const Navbar = ({ onOpenCategories }: NavbarProps) => {
           </div>
         </div>
 
-        {/* Profil Pengguna & Aksi */}
         <div className="flex items-center gap-2.5">
           {user && (
             <>

@@ -1,116 +1,34 @@
-import { NextFunction, Request, Response } from 'express';
 import * as categoryService from '../services/category.service';
-import { AppError } from '../utils/appError';
+import { asyncHandler, getAuthUserId } from '../utils/asyncHandler';
 import {
   createCategorySchema,
   idParamSchema,
   updateCategorySchema,
 } from '../validators/schemas';
 
-/**
- * Helper mengambil userId aktif yang sudah diverifikasi oleh authMiddleware.
- */
-const getAuthenticatedUserId = (req: Request): string => {
-  const userId = req.user?.userId;
-  if (!userId) {
-    throw new AppError(401, 'Tidak terautentikasi. Silakan login terlebih dahulu.');
-  }
-  return userId;
-};
+export const getCategories = asyncHandler(async (req, res) => {
+  const categories = await categoryService.getCategories(getAuthUserId(req));
+  res.status(200).json({ success: true, data: categories });
+});
 
-/**
- * GET /api/categories
- * Menampilkan daftar kategori milik pengguna yang sedang login.
- */
-export const getCategories = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const userId = getAuthenticatedUserId(req);
-    const categories = await categoryService.getCategories(userId);
+export const createCategory = asyncHandler(async (req, res) => {
+  const input = createCategorySchema.parse(req.body);
+  const category = await categoryService.createCategory(getAuthUserId(req), input);
 
-    res.status(200).json({
-      success: true,
-      data: categories,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  res.status(201).json({ success: true, message: 'Kategori berhasil dibuat', data: category });
+});
 
-/**
- * POST /api/categories
- * Membuat kategori baru untuk pengguna aktif (201 Created).
- */
-export const createCategory = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const userId = getAuthenticatedUserId(req);
-    const validatedInput = createCategorySchema.parse(req.body);
+export const updateCategory = asyncHandler(async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  const input = updateCategorySchema.parse(req.body);
+  const category = await categoryService.updateCategory(getAuthUserId(req), id, input);
 
-    const category = await categoryService.createCategory(userId, validatedInput);
+  res.status(200).json({ success: true, message: 'Kategori berhasil diperbarui', data: category });
+});
 
-    res.status(201).json({
-      success: true,
-      message: 'Kategori berhasil dibuat',
-      data: category,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+export const deleteCategory = asyncHandler(async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  await categoryService.deleteCategory(getAuthUserId(req), id);
 
-/**
- * PATCH /api/categories/:id
- * Memperbarui kategori milik pengguna aktif setelah validasi UUID dan kepemilikan.
- */
-export const updateCategory = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const userId = getAuthenticatedUserId(req);
-    const { id } = idParamSchema.parse(req.params);
-    const validatedInput = updateCategorySchema.parse(req.body);
-
-    const category = await categoryService.updateCategory(userId, id, validatedInput);
-
-    res.status(200).json({
-      success: true,
-      message: 'Kategori berhasil diperbarui',
-      data: category,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-/**
- * DELETE /api/categories/:id
- * Menghapus kategori milik pengguna aktif (tugas terkait otomatis categoryId = null).
- */
-export const deleteCategory = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const userId = getAuthenticatedUserId(req);
-    const { id } = idParamSchema.parse(req.params);
-
-    await categoryService.deleteCategory(userId, id);
-
-    res.status(200).json({
-      success: true,
-      message: 'Kategori berhasil dihapus',
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  res.status(200).json({ success: true, message: 'Kategori berhasil dihapus' });
+});

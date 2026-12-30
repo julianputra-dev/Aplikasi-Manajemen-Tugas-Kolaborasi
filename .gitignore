@@ -7,6 +7,8 @@ build/
 
 # Environment variables (jangan pernah commit file .env)
 .env
+backend/.env
+frontend/.env
 .env.local
 .env.*.local
 
@@ -32,3 +34,6 @@ agents.md
 AGENTS.md
 supabase_init.sql
 cookies.txt
+PANDUAN_BEDAH_KODE.md
+
+

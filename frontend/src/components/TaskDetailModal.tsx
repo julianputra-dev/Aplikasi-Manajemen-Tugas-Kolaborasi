@@ -1,34 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, Clock, History, Loader2, Tag, X } from 'lucide-react';
 import { fetchTaskDetail } from '../api/client';
-import type { TaskPriority, TaskStatus } from '../types';
+import { formatDateTime, formatShortDate, PRIORITY_LABEL, STATUS_LABEL } from '../utils/taskUi';
 
 interface TaskDetailModalProps {
   taskId: string | null;
   onClose: () => void;
 }
-
-const statusLabel: Record<TaskStatus, string> = {
-  TODO: 'Belum Dikerjakan',
-  IN_PROGRESS: 'Sedang Dikerjakan',
-  DONE: 'Selesai',
-};
-
-const priorityLabel: Record<TaskPriority, string> = {
-  LOW: 'Rendah',
-  MEDIUM: 'Sedang',
-  HIGH: 'Tinggi',
-};
-
-const formatDateTime = (iso: string): string => {
-  return new Date(iso).toLocaleString('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
 
 export const TaskDetailModal = ({ taskId, onClose }: TaskDetailModalProps) => {
   const {
@@ -51,7 +29,6 @@ export const TaskDetailModal = ({ taskId, onClose }: TaskDetailModalProps) => {
       aria-labelledby="task-detail-modal-title"
     >
       <div className="w-full max-w-xl max-h-[90vh] flex flex-col bg-white rounded-xl shadow-lg border border-zinc-200 overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200">
           <h2 id="task-detail-modal-title" className="text-base font-semibold text-zinc-900">
             Detail Tugas &amp; Activity Log
@@ -65,7 +42,6 @@ export const TaskDetailModal = ({ taskId, onClose }: TaskDetailModalProps) => {
           </button>
         </div>
 
-        {/* Konten */}
         <div className="p-6 overflow-y-auto space-y-6">
           {isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center text-zinc-500 gap-2">
@@ -78,7 +54,6 @@ export const TaskDetailModal = ({ taskId, onClose }: TaskDetailModalProps) => {
             </div>
           ) : (
             <>
-              {/* Informasi Utama */}
               <div className="space-y-3">
                 <h3 className="text-lg font-semibold tracking-tight text-zinc-900">{task.title}</h3>
                 <p className="text-sm text-zinc-600 whitespace-pre-line leading-relaxed">
@@ -89,14 +64,14 @@ export const TaskDetailModal = ({ taskId, onClose }: TaskDetailModalProps) => {
                   <div className="rounded-lg bg-zinc-50 border border-zinc-200 p-2.5">
                     <p className="text-xs text-zinc-500">Status</p>
                     <p className="text-xs font-semibold text-zinc-900 mt-0.5">
-                      {statusLabel[task.status]}
+                      {STATUS_LABEL[task.status]}
                     </p>
                   </div>
 
                   <div className="rounded-lg bg-zinc-50 border border-zinc-200 p-2.5">
                     <p className="text-xs text-zinc-500">Prioritas</p>
                     <p className="text-xs font-semibold text-zinc-900 mt-0.5">
-                      {priorityLabel[task.priority]}
+                      {PRIORITY_LABEL[task.priority]}
                     </p>
                   </div>
 
@@ -114,19 +89,12 @@ export const TaskDetailModal = ({ taskId, onClose }: TaskDetailModalProps) => {
                       <Calendar className="w-3 h-3" /> Tenggat
                     </p>
                     <p className="text-xs font-semibold text-zinc-900 mt-0.5">
-                      {task.dueDate
-                        ? new Date(task.dueDate).toLocaleDateString('id-ID', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })
-                        : '-'}
+                      {task.dueDate ? formatShortDate(task.dueDate) : '-'}
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* Timeline Activity Log */}
               <div className="pt-4 border-t border-zinc-200">
                 <div className="flex items-center gap-2 mb-4">
                   <History className="w-4 h-4 text-zinc-700" />
@@ -151,18 +119,18 @@ export const TaskDetailModal = ({ taskId, onClose }: TaskDetailModalProps) => {
                             <p className="text-sm text-zinc-700">
                               Tugas dibuat dengan status awal{' '}
                               <span className="font-semibold text-zinc-900">
-                                {statusLabel[log.newStatus]}
+                                {STATUS_LABEL[log.newStatus]}
                               </span>
                             </p>
                           ) : (
                             <p className="text-sm text-zinc-700">
                               Status diubah dari{' '}
                               <span className="font-semibold text-zinc-900">
-                                {log.previousStatus ? statusLabel[log.previousStatus] : '-'}
+                                {log.previousStatus ? STATUS_LABEL[log.previousStatus] : '-'}
                               </span>{' '}
                               menjadi{' '}
                               <span className="font-semibold text-zinc-900">
-                                {statusLabel[log.newStatus]}
+                                {STATUS_LABEL[log.newStatus]}
                               </span>
                             </p>
                           )}
@@ -180,7 +148,6 @@ export const TaskDetailModal = ({ taskId, onClose }: TaskDetailModalProps) => {
           )}
         </div>
 
-        {/* Footer */}
         <div className="px-6 py-3.5 border-t border-zinc-200 flex justify-end bg-zinc-50">
           <button
             type="button"
