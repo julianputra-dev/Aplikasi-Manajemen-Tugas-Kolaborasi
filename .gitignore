@@ -29,11 +29,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# File internal lokal yang tidak diunggah ke GitHub
-agents.md
-AGENTS.md
-supabase_init.sql
-cookies.txt
-PANDUAN_BEDAH_KODE.md
+
 
 

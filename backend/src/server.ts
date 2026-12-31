@@ -12,11 +12,29 @@ import { AppError } from './utils/appError';
 export const app = express();
 
 const PORT = Number(process.env.PORT) || 5000;
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+// Mendukung lebih dari satu origin (pisahkan dengan koma) dan membersihkan trailing slash
+const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+// Wajib diaktifkan di balik reverse proxy (Vercel/Render) agar express-rate-limit membaca IP klien asli
+app.set('trust proxy', 1);
 
 app.use(helmet());
 // credentials: true wajib agar HTTP-Only Cookie JWT bisa dikirim lintas origin
-app.use(cors({ origin: FRONTEND_URL, credentials: true }));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || ALLOWED_ORIGINS.includes(origin.replace(/\/$/, ''))) {
+        callback(null, true);
+        return;
+      }
+      callback(new AppError(403, 'Origin tidak diizinkan oleh kebijakan CORS'));
+    },
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -33,7 +51,7 @@ app.use((_req: Request, _res: Response, next: NextFunction) => {
 
 app.use(errorMiddleware);
 
-// Jangan jalankan listen saat diimpor oleh Supertest agar tidak bentrok port
+// Jangan jalankan listen saat diimpor oleh Supertest atau Vercel Serverless
 if (process.env.NODE_ENV !== 'test' && require.main === module) {
   app.listen(PORT, () => {
     console.log(`Server backend berjalan di http://localhost:${PORT}`);

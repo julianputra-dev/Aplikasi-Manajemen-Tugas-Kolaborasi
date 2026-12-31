@@ -16,12 +16,16 @@ const parseExpiresInToMs = (expiresIn: string): number => {
 };
 
 // Opsi HTTP-Only Cookie konsisten untuk setCookie dan clearCookie
-const getBaseCookieOptions = (): CookieOptions => ({
-  httpOnly: true,
-  sameSite: 'lax',
-  secure: process.env.NODE_ENV === 'production',
-  path: '/',
-});
+// Di produksi (HTTPS lintas domain Vercel), sameSite: 'none' + secure: true wajib agar cookie terkirim
+const getBaseCookieOptions = (): CookieOptions => {
+  const isProd = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
+    path: '/',
+  };
+};
 
 const setAuthCookie = (res: Response, token: string): void => {
   res.cookie(AUTH_COOKIE_NAME, token, {
